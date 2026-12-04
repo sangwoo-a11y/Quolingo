@@ -1,4 +1,4 @@
-const CACHE='quolingo-static-20261204-1';
+const CACHE='quolingo-static-20261204-2';
 const SCOPE=new URL('./',self.location.href);
 const FILES=[
   'index.html','style.css','app.js','pwa.js','manifest.webmanifest',
