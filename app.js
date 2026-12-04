@@ -18,6 +18,7 @@ const THEMES = {
   rose:{name:'분홍',color:'#e2a3ad',shadow:'#a26875'},
   lavender:{name:'보라',color:'#b8aad6',shadow:'#817299'}
 };
+const APPEARANCES = {system:{name:'기기 설정',swatch:'linear-gradient(135deg,#ffffff 50%,#1d2025 50%)'},light:{name:'라이트',swatch:'#ffffff'},dark:{name:'다크',swatch:'#1d2025'}};
 const BIBLE_VERSIONS = BibleReading.names;
 const fields = ['observation', 'interpretation', 'application'];
 const parts = ['관찰', '해석', '적용'];
@@ -35,7 +36,7 @@ const savedProfile=load(PROFILE_KEY);
 const validBookId=id=>BOOKS.some(book=>book.id===id);
 function normalizedProfile(value={}) {
   const previousBookId=validBookId(value.bookId)?value.bookId:'joshua';
-  return {bibleVersion:Object.hasOwn(BIBLE_VERSIONS,value.bibleVersion)?value.bibleVersion:'krv',name:typeof value.name==='string'?value.name.slice(0,20):'',avatar:Object.hasOwn(AVATARS,value.avatar)?value.avatar:'ko',theme:Object.hasOwn(THEMES,value.theme)?value.theme:'apricot',qtBookId:validBookId(value.qtBookId)?value.qtBookId:previousBookId,readingBookId:validBookId(value.readingBookId)?value.readingBookId:previousBookId,...DailyProgress.settings({...value,completionRule:value.completionRule==='either'?'both':value.completionRule}),decorations:QuolingoDecor.normalize(value.decorations)};
+  return {bibleVersion:Object.hasOwn(BIBLE_VERSIONS,value.bibleVersion)?value.bibleVersion:'krv',name:typeof value.name==='string'?value.name.slice(0,20):'',avatar:Object.hasOwn(AVATARS,value.avatar)?value.avatar:'ko',theme:Object.hasOwn(THEMES,value.theme)?value.theme:'apricot',appearance:Object.hasOwn(APPEARANCES,value.appearance)?value.appearance:'system',qtBookId:validBookId(value.qtBookId)?value.qtBookId:previousBookId,readingBookId:validBookId(value.readingBookId)?value.readingBookId:previousBookId,...DailyProgress.settings({...value,completionRule:value.completionRule==='either'?'both':value.completionRule}),decorations:QuolingoDecor.normalize(value.decorations)};
 }
 let profile=normalizedProfile(savedProfile);
 function applyTheme(themeId=profile.theme) {
@@ -48,6 +49,14 @@ function applyTheme(themeId=profile.theme) {
   if(manifest.getAttribute('href')!==href)manifest.setAttribute('href',href);
 }
 applyTheme();
+// Light/dark follows the saved choice; "system" tracks the device setting live.
+const systemLight=window.matchMedia?.('(prefers-color-scheme: light)');
+function applyAppearance(choice=profile.appearance) {
+  const root=document.documentElement;
+  root.dataset.appearance=choice;root.dataset.mode=choice==='system'?(systemLight?.matches?'light':'dark'):choice;
+}
+systemLight?.addEventListener?.('change',()=>applyAppearance(document.documentElement.dataset.appearance));
+applyAppearance();
 // Keep existing chapter journals as full-chapter sessions; retain original fields.
 function migrateQTEntries() {
 for (const day of Object.values(data)) {
@@ -249,7 +258,7 @@ function restoreRoute(route) {
 function render(target=page,historyMode='auto') {
   if(highlightDraft&&(target!=='reader'||highlightDraft.id!==selected||highlightDraft.date!==selectedDate||highlightDraft.version!==profile.bibleVersion||highlightDraft.owner!==accountStore.owner))closeVerseRecord();
   const request=++scriptureRequest;
-  applyTheme();
+  applyTheme();applyAppearance();
   if(target!=='customize')shopPreview=null;
   releaseHeldButton();clearTimeout(openingDayTimer);openingDayTimer=null;
   const route=routeState(target),changed=lastRoute&&routeKey(lastRoute)!==routeKey(route);
@@ -588,7 +597,7 @@ function closeShare() {document.querySelector('#share-dialog').close();clearShar
 document.querySelector('#share-dialog').addEventListener('cancel',clearShare);
 document.querySelector('#share-dialog').addEventListener('close',()=>{if(!document.querySelector('#share-dialog').open)clearShare();});
 function conflictLabel(path) {
-  const labels={profile:'계정',chapters:'QT',reading:'말씀 읽기',legacyEntries:'이전 묵종',observation:'관찰',interpretation:'해석',application:'적용',completed:'완료',completedSteps:'QT 진행',name:'이름',avatar:'캐릭터',theme:'기본 색',decorations:'꾸미기',owned:'구매한 아이템',equipped:'적용한 아이템',qtBookId:'QT',readingBookId:'말씀',highlights:'인상 깊은 말씀',note:'나의 기록',text:'본문',chapterId:'장',version:'번역본',chapterVerseCounts:'읽은 절 수',bibleVersion:'성경 번역본',dailyGoal:'목표',completionRule:'완료 조건',skipSundayQt:'일요일 QT',rules:'완료 기준',completedRules:'달성 당시 기준',sessions:'',lastRange:'말씀 범위',start:'시작 절',end:'끝 절'};
+  const labels={profile:'계정',chapters:'QT',reading:'말씀 읽기',legacyEntries:'이전 묵종',observation:'관찰',interpretation:'해석',application:'적용',completed:'완료',completedSteps:'QT 진행',name:'이름',avatar:'캐릭터',theme:'기본 색',appearance:'화면 모드',decorations:'꾸미기',owned:'구매한 아이템',equipped:'적용한 아이템',qtBookId:'QT',readingBookId:'말씀',highlights:'인상 깊은 말씀',note:'나의 기록',text:'본문',chapterId:'장',version:'번역본',chapterVerseCounts:'읽은 절 수',bibleVersion:'성경 번역본',dailyGoal:'목표',completionRule:'완료 조건',skipSundayQt:'일요일 QT',rules:'완료 기준',completedRules:'달성 당시 기준',sessions:'',lastRange:'말씀 범위',start:'시작 절',end:'끝 절'};
   return path.map(key=>labels[key]??(CHAPTER_BY_ID.has(key)?`${CHAPTER_BY_ID.get(key).book} ${CHAPTER_BY_ID.get(key).chapter}장`:key)).filter(Boolean).join(' · ');
 }
 function cloudAccountHTML() {
@@ -716,7 +725,7 @@ function equipShopItem(id) {
 }
 
 function account() {
-  content.innerHTML=`<h1>계정</h1><section id="cloud-account" class="card cloud-account" aria-label="로그인과 동기화">${cloudAccountHTML()}</section><section class="profile-summary"><span class="profile-avatar" aria-hidden="true">${avatarFace(profile.avatar)}</span><div><h2>${escapeHTML(profile.name||'나의 프로필')}</h2><p>${cloudAccount?.user?'계정에 저장되는 프로필':'이 브라우저에 저장되는 프로필'}</p></div></section><form id="account-form" class="account-form"><label for="profile-name">이름</label><input id="profile-name" name="name" type="text" maxlength="20" required autocomplete="nickname" value="${escapeHTML(profile.name)}"><label for="bible-version">성경 번역본</label><select id="bible-version" name="bibleVersion">${Object.entries(BIBLE_VERSIONS).map(([id,name])=>`<option value="${id}" ${profile.bibleVersion===id?'selected':''}>${name}</option>`).join('')}</select><label for="daily-goal">매일 말씀 읽기 목표 (장)</label><input id="daily-goal" name="dailyGoal" type="number" min="1" max="1189" step="1" required value="${profile.dailyGoal}"><label for="completion-rule">완료 조건</label><select id="completion-rule" name="completionRule">${[['both','QT와 말씀 목표 모두'],['qt','QT만'],['reading','말씀 목표만']].map(([value,label])=>`<option value="${value}" ${profile.completionRule===value?'selected':''}>${label}</option>`).join('')}</select><label class="toggle-setting" for="skip-sunday-qt"><span>일요일 QT 끄기</span><input id="skip-sunday-qt" name="skipSundayQt" type="checkbox" ${profile.skipSundayQt?'checked':''}></label><fieldset><legend>기본 색</legend><div class="theme-options">${Object.entries(THEMES).map(([key,value])=>`<label class="theme-option"><input type="radio" name="theme" value="${key}" ${profile.theme===key?'checked':''}><span><i style="--swatch:${value.color}" aria-hidden="true"></i>${value.name}</span></label>`).join('')}</div></fieldset><fieldset><legend>프로필 캐릭터</legend><div class="avatar-options">${Object.entries(AVATARS).map(([key,value])=>`<label class="avatar-option"><input type="radio" name="avatar" value="${key}" ${profile.avatar===key?'checked':''}><span>${avatarFace(key)}${value.name}</span></label>`).join('')}</div></fieldset><button type="submit" class="primary wide">저장</button></form><section id="install-app" class="card install-app" aria-label="앱 설치와 바로가기">${QuolingoInstall.html()}</section><a class="source-note" href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">성경 본문 출처 · 번역본 안내</a>`;
+  content.innerHTML=`<h1>계정</h1><section id="cloud-account" class="card cloud-account" aria-label="로그인과 동기화">${cloudAccountHTML()}</section><section class="profile-summary"><span class="profile-avatar" aria-hidden="true">${avatarFace(profile.avatar)}</span><div><h2>${escapeHTML(profile.name||'나의 프로필')}</h2><p>${cloudAccount?.user?'계정에 저장되는 프로필':'이 브라우저에 저장되는 프로필'}</p></div></section><form id="account-form" class="account-form"><label for="profile-name">이름</label><input id="profile-name" name="name" type="text" maxlength="20" required autocomplete="nickname" value="${escapeHTML(profile.name)}"><label for="bible-version">성경 번역본</label><select id="bible-version" name="bibleVersion">${Object.entries(BIBLE_VERSIONS).map(([id,name])=>`<option value="${id}" ${profile.bibleVersion===id?'selected':''}>${name}</option>`).join('')}</select><label for="daily-goal">매일 말씀 읽기 목표 (장)</label><input id="daily-goal" name="dailyGoal" type="number" min="1" max="1189" step="1" required value="${profile.dailyGoal}"><label for="completion-rule">완료 조건</label><select id="completion-rule" name="completionRule">${[['both','QT와 말씀 목표 모두'],['qt','QT만'],['reading','말씀 목표만']].map(([value,label])=>`<option value="${value}" ${profile.completionRule===value?'selected':''}>${label}</option>`).join('')}</select><label class="toggle-setting" for="skip-sunday-qt"><span>일요일 QT 끄기</span><input id="skip-sunday-qt" name="skipSundayQt" type="checkbox" ${profile.skipSundayQt?'checked':''}></label><fieldset><legend>화면 모드</legend><div class="theme-options appearance-options">${Object.entries(APPEARANCES).map(([key,value])=>`<label class="theme-option"><input type="radio" name="appearance" value="${key}" ${profile.appearance===key?'checked':''}><span><i style="--swatch:${value.swatch}" aria-hidden="true"></i>${value.name}</span></label>`).join('')}</div></fieldset><fieldset><legend>기본 색</legend><div class="theme-options">${Object.entries(THEMES).map(([key,value])=>`<label class="theme-option"><input type="radio" name="theme" value="${key}" ${profile.theme===key?'checked':''}><span><i style="--swatch:${value.color}" aria-hidden="true"></i>${value.name}</span></label>`).join('')}</div></fieldset><fieldset><legend>프로필 캐릭터</legend><div class="avatar-options">${Object.entries(AVATARS).map(([key,value])=>`<label class="avatar-option"><input type="radio" name="avatar" value="${key}" ${profile.avatar===key?'checked':''}><span>${avatarFace(key)}${value.name}</span></label>`).join('')}</div></fieldset><button type="submit" class="primary wide">저장</button></form><section id="install-app" class="card install-app" aria-label="앱 설치와 바로가기">${QuolingoInstall.html()}</section><a class="source-note" href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">성경 본문 출처 · 번역본 안내</a>`;
 }
 document.addEventListener('change',e=>{
   if(e.target.matches('.highlight-note')&&!e.target.value.trim()&&page==='journal'){
@@ -728,6 +737,10 @@ document.addEventListener('change',e=>{
   if(e.target.name==='theme') {
     const theme=e.target.value;if(!Object.hasOwn(THEMES,theme))return;
     applyTheme(theme);
+    return;
+  }
+  if(e.target.name==='appearance') {
+    if(Object.hasOwn(APPEARANCES,e.target.value))applyAppearance(e.target.value);
     return;
   }
   if(['qt-book-select','word-book-select'].includes(id)){
@@ -748,9 +761,9 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
   if(e.target.id==='account-form'){
-    e.preventDefault();const values=new FormData(e.target),name=String(values.get('name')||'').trim(),avatar=String(values.get('avatar')||''),theme=String(values.get('theme')||''),bibleVersion=String(values.get('bibleVersion')||'');
-    if(!name||name.length>20||!Object.hasOwn(AVATARS,avatar)||!Object.hasOwn(THEMES,theme)||!Object.hasOwn(BIBLE_VERSIONS,bibleVersion))return;
-    const nextProfile={...profile,name,avatar,theme,bibleVersion,...DailyProgress.settings({dailyGoal:Number(values.get('dailyGoal')),completionRule:values.get('completionRule'),skipSundayQt:values.get('skipSundayQt')==='on'})};
+    e.preventDefault();const values=new FormData(e.target),name=String(values.get('name')||'').trim(),avatar=String(values.get('avatar')||''),theme=String(values.get('theme')||''),appearance=String(values.get('appearance')||''),bibleVersion=String(values.get('bibleVersion')||'');
+    if(!name||name.length>20||!Object.hasOwn(AVATARS,avatar)||!Object.hasOwn(THEMES,theme)||!Object.hasOwn(APPEARANCES,appearance)||!Object.hasOwn(BIBLE_VERSIONS,bibleVersion))return;
+    const nextProfile={...profile,name,avatar,theme,appearance,bibleVersion,...DailyProgress.settings({dailyGoal:Number(values.get('dailyGoal')),completionRule:values.get('completionRule'),skipSundayQt:values.get('skipSundayQt')==='on'})};
     try{commitProfile(nextProfile);render('account');toast('프로필을 저장했어요.');}
     catch{toast('프로필을 저장할 수 없어요. 브라우저 저장 공간을 확인해 주세요.');}
     return;
