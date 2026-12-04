@@ -28,10 +28,25 @@ const url=process.env.TEST_URL||'http://127.0.0.1:8080';
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('quolingo-profile-v1')).appearance),'dark');
   await p.reload();assert.equal(await mode(),'dark');assert.equal(await bg(),'rgb(21, 23, 27)');
   await p.emulateMedia({colorScheme:'dark'});await p.emulateMedia({colorScheme:'light'});assert.equal(await mode(),'dark');
+  // The saved look is mirrored for the first paint, before app scripts run.
+  await p.locator('.nav[data-page=account]').click();await p.locator('input[name=theme][value=lavender]').check();await p.locator('#account-form [type=submit]').click();
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('quolingo-look'))),{theme:'lavender',appearance:'dark'});
+  await p.route('**/app.js*',route=>route.abort());await p.reload();
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(184, 170, 214)');
+  assert.equal(await p.locator('meta[name=theme-color]').getAttribute('content'),'#b8aad6');assert.equal(await mode(),'dark');
+  await p.unroute('**/app.js*');await p.reload();
+  // Only page changes glide in; picking a date or tab keeps content still.
+  await p.locator('.nav[data-page=activity]').click();assert.equal(await p.locator('#content.page-enter').count(),1);
+  await p.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.animationName==='glide-in').map(a=>a.finished)));
+  const day=p.locator(".calendar-day:not([disabled])").first(),dayBox=await day.boundingBox();
+  await day.click();assert.equal(await p.locator('#content.page-enter').count(),0);
+  assert.equal((await p.locator('.calendar-day:not([disabled])').first().boundingBox()).y,dayBox.y);
+  await p.locator('.nav[data-page=home]').click();await p.locator('[data-action=mode][data-mode=reading]').click();assert.equal(await p.locator('#content.page-enter').count(),0);
+  await p.locator('.nav[data-page=account]').click();await p.locator('input[name=theme][value=apricot]').check();await p.locator('#account-form [type=submit]').click();
   // Theme accents and the safe-area color are unchanged by the mode.
   assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(247, 183, 127)');
   for(const width of [320,390,1440]){await p.setViewportSize({width,height:900});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
   assert.deepEqual(errors,[]);
-  console.log('PASS: system-following light/dark mode, live device changes, unsaved preview reset, saved override across reload, unchanged theme accent and no overflow.');
+  console.log('PASS: system-following light/dark mode, live device changes, unsaved preview reset, saved override across reload, first-paint look, still in-page updates, unchanged theme accent and no overflow.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

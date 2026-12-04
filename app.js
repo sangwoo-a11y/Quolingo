@@ -57,6 +57,11 @@ function applyAppearance(choice=profile.appearance) {
 }
 systemLight?.addEventListener?.('change',()=>applyAppearance(document.documentElement.dataset.appearance));
 applyAppearance();
+// A small copy of the saved look lets index.html paint the right colors before scripts load.
+function rememberLook() {
+  try{const look=JSON.stringify({theme:profile.theme,appearance:profile.appearance});if(localStorage.getItem('quolingo-look')!==look)localStorage.setItem('quolingo-look',look);}catch{}
+}
+rememberLook();
 // Keep existing chapter journals as full-chapter sessions; retain original fields.
 function migrateQTEntries() {
 for (const day of Object.values(data)) {
@@ -258,7 +263,7 @@ function restoreRoute(route) {
 function render(target=page,historyMode='auto') {
   if(highlightDraft&&(target!=='reader'||highlightDraft.id!==selected||highlightDraft.date!==selectedDate||highlightDraft.version!==profile.bibleVersion||highlightDraft.owner!==accountStore.owner))closeVerseRecord();
   const request=++scriptureRequest;
-  applyTheme();applyAppearance();
+  applyTheme();applyAppearance();rememberLook();
   if(target!=='customize')shopPreview=null;
   releaseHeldButton();clearTimeout(openingDayTimer);openingDayTimer=null;
   const route=routeState(target),changed=lastRoute&&routeKey(lastRoute)!==routeKey(route);
@@ -270,6 +275,7 @@ function render(target=page,historyMode='auto') {
     } else history.replaceState({quolingo:route,scroll:scrollY},'');
   }
   lastRoute=route;
+  content.classList.toggle('page-enter',page!==target);
   page=target;
   const activePage=['editor','selection','wordSelection','reader','success'].includes(page)?'home':page;
   document.querySelectorAll('.nav').forEach(button=>{

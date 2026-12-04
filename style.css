@@ -250,7 +250,7 @@ body{background:var(--bg)}
 
 /* Mobile tab bar */
 @media(max-width:580px){
- .sidebar{border-top:2px solid var(--line)}
+ .sidebar{border-top:2px solid var(--line);border-right:0}
  .nav.active{background:var(--accent-soft);border:0}
  .nav.active::before{content:'';position:absolute;top:0;left:24%;right:24%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
  .mobile-stats{gap:8px}
@@ -296,8 +296,9 @@ body{background:var(--bg)}
 .shop-item,.activity-stats .card,.theme-option>span,.avatar-option>span{transition:transform .35s var(--ease-spring),border-color .2s,background-color .2s}
 @media(hover:hover){.shop-item:hover,.activity-stats .card:hover{transform:translateY(-4px);border-color:var(--line-strong)}}
 .theme-option input:checked+span,.avatar-option input:checked+span{animation:pop-soft .35s var(--ease-spring)}
-#content>*{animation:glide-in .45s var(--ease-out) both}
-#content>:nth-child(2){animation-delay:.03s}#content>:nth-child(3){animation-delay:.06s}#content>:nth-child(n+4){animation-delay:.09s}
+/* Only a real page change glides in; updates within a page (dates, tabs) stay still. */
+#content.page-enter>*{animation:glide-in .45s var(--ease-out) both}
+#content.page-enter>:nth-child(2){animation-delay:.03s}#content.page-enter>:nth-child(3){animation-delay:.06s}#content.page-enter>:nth-child(n+4){animation-delay:.09s}
 @keyframes glide-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 dialog[open]{animation:dialog-in .32s var(--ease-spring)}
 dialog[open]::backdrop{animation:fade-in .25s ease-out}
@@ -311,7 +312,7 @@ dialog[open]::backdrop{animation:fade-in .25s ease-out}
 .success .medal,.success>.friends-cast{animation:pop .6s var(--ease-spring) both .1s}
 
 @media(prefers-reduced-motion:reduce){
- #content>*,dialog[open],dialog[open]::backdrop,.nav.active span,.mode-tabs button[aria-pressed=true],.theme-option input:checked+span,.avatar-option input:checked+span,.success .medal,.success>.friends-cast{animation:none}
+ #content.page-enter>*,dialog[open],dialog[open]::backdrop,.nav.active span,.mode-tabs button[aria-pressed=true],.theme-option input:checked+span,.avatar-option input:checked+span,.success .medal,.success>.friends-cast{animation:none}
  .day-node[aria-current=date]::after{animation:none;opacity:.45;transform:none}
  #toast{transform:translateX(-50%)}
 }
@@ -323,8 +324,11 @@ dialog[open]::backdrop{animation:fade-in .25s ease-out}
 [data-mode=light] .day-node .node-core,[data-mode=light] .day-node.complete .node-core{box-shadow:inset 0 3px 0 #ffffff70,0 8px 0 var(--week-shadow)}
 [data-mode=light] .share-dialog{box-shadow:0 24px 60px #1b1f2633}
 [data-mode=light] .share-dialog::backdrop{background:#1b1f2659}
-[data-mode=light] .mode-tabs button,[data-mode=light] .outline-button,[data-mode=light] .shop-tabs>button{border-bottom-color:var(--line-strong)}
+[data-mode=light] :is(.mode-tabs button,.shop-tabs>button):not([aria-pressed=true]),[data-mode=light] .outline-button:not(.read-toggle[aria-pressed=true]){border-bottom-color:var(--line-strong)}
 [data-mode=light] .calendar-day.is-complete{box-shadow:inset 0 0 0 2px var(--accent-border)}
 [data-mode=light] .scene-ground{background:#0000001a}
 .appearance-options{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:4px}
 .appearance-options i{border:2px solid var(--line-strong)}
+
+/* Paired action buttons share one baseline. */
+.actions>.primary{margin-top:0}
